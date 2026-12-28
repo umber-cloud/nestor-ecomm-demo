@@ -3,6 +3,7 @@ import "./globals.css";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { CartProvider } from "@/lib/cartContext";
+import { AdminProvider } from "@/lib/adminContext";
 import { AuthProvider } from "./context/auth-context";
 import { Toaster } from "@/components/ui/toaster";
 import { CartFlyAnimationProvider } from "@/components/cartFlyAnimation";
@@ -45,16 +46,18 @@ export default function RootLayout({ children }) {
         className={`${fontSerif.variable} ${fontSans.variable} ${fontMono.variable} font-sans antialiased`}
       >
         <AuthProvider>
-          <CartProvider>
-            <CartFlyAnimationProvider>
-              <Header />
-              <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-10 py-2 justify-center flex flex-col pt-24">
-                {children}
-              </main>
-              <Footer />
-              <Toaster />
-            </CartFlyAnimationProvider>
-          </CartProvider>
+          <AdminProvider>
+            <CartProvider>
+              <CartFlyAnimationProvider>
+                <Header />
+                <main className="w-full max-w-7xl mx-auto px-4 sm:px-6 md:px-10 py-2 justify-center flex flex-col pt-24">
+                  {children}
+                </main>
+                <Footer />
+                <Toaster />
+              </CartFlyAnimationProvider>
+            </CartProvider>
+          </AdminProvider>
         </AuthProvider>
       </body>
     </html>

@@ -1,21 +1,42 @@
 "use client";
-import React, { useRef, useState } from 'react'
+import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ShoppingBag, Truck, RotateCcw, ShieldCheck, Minus, Plus, Terminal, Glasses } from "lucide-react";
+import {
+    ShoppingBag,
+    Truck,
+    RotateCcw,
+    ShieldCheck,
+    Minus,
+    Plus,
+    Terminal,
+    Glasses,
+    PackageX,
+} from "lucide-react";
 import ColorSwatches from "../productViewer/colorSwatches";
 import TryItOnModal from "../tryOn/tryItOnModal";
+import { useAdmin } from "@/lib/adminContext";
 
 function ProductInfo({ product, onAddToCart, activeVariantId, onVariantSelect }) {
     const [quantity, setQuantity] = useState(1);
     const [tryOnOpen, setTryOnOpen] = useState(false);
     const addButtonRef = useRef(null);
+    const { isOutOfStock } = useAdmin();
+    const outOfStock = isOutOfStock(product?.collectionId);
     const activeVariant = product?.variants?.find((v) => v.id === activeVariantId);
 
     return (
         <div className="flex flex-col">
-            <span className="inline-flex w-fit items-center rounded-none bg-muted px-3 py-1 text-xs uppercase tracking-[0.15em] text-accent font-medium">
-                {product?.category}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap">
+                <span className="inline-flex w-fit items-center rounded-none bg-muted px-3 py-1 text-xs uppercase tracking-[0.15em] text-accent font-medium">
+                    {product?.category}
+                </span>
+                {outOfStock && (
+                    <span className="inline-flex w-fit items-center gap-1.5 rounded-none bg-destructive/15 border border-destructive/40 px-3 py-1 font-mono text-xs font-bold uppercase tracking-widest text-destructive">
+                        <PackageX className="h-3.5 w-3.5" />
+                        Out of Stock
+                    </span>
+                )}
+            </div>
 
             <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-bold uppercase tracking-tight text-foreground mt-4">{product?.title}</h1>
             <p className="font-mono text-xl sm:text-2xl text-primary font-bold mt-2">{product?.price}</p>
@@ -39,7 +60,8 @@ function ProductInfo({ product, onAddToCart, activeVariantId, onVariantSelect })
             <div className="flex flex-col xs:flex-row items-stretch xs:items-center gap-3 mt-7">
                 <div className="flex items-center justify-center border border-border rounded-none w-fit">
                     <button
-                        className="h-11 w-11 flex items-center justify-center hover:text-accent transition-colors"
+                        disabled={outOfStock}
+                        className="h-11 w-11 flex items-center justify-center hover:text-accent transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                         aria-label="Decrease quantity"
                     >
@@ -47,7 +69,8 @@ function ProductInfo({ product, onAddToCart, activeVariantId, onVariantSelect })
                     </button>
                     <span className="w-8 text-center font-medium">{quantity}</span>
                     <button
-                        className="h-11 w-11 flex items-center justify-center hover:text-accent transition-colors"
+                        disabled={outOfStock}
+                        className="h-11 w-11 flex items-center justify-center hover:text-accent transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                         onClick={() => setQuantity((q) => q + 1)}
                         aria-label="Increase quantity"
                     >
@@ -57,11 +80,22 @@ function ProductInfo({ product, onAddToCart, activeVariantId, onVariantSelect })
 
                 <Button
                     ref={addButtonRef}
+                    disabled={outOfStock}
+                    variant={outOfStock ? "secondary" : "default"}
                     className="h-11 flex-1 text-base gap-2"
-                    onClick={() => onAddToCart(quantity, addButtonRef.current)}
+                    onClick={() => !outOfStock && onAddToCart(quantity, addButtonRef.current)}
                 >
-                    <ShoppingBag className="h-4 w-4" />
-                    Add to Bag
+                    {outOfStock ? (
+                        <>
+                            <PackageX className="h-4 w-4" />
+                            Out of Stock
+                        </>
+                    ) : (
+                        <>
+                            <ShoppingBag className="h-4 w-4" />
+                            Add to Bag
+                        </>
+                    )}
                 </Button>
             </div>
 

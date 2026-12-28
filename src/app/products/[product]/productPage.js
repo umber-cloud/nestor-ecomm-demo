@@ -9,6 +9,7 @@ import { ProductSlider } from "@/components/productViewer";
 import ProductShare from "@/components/productShare";
 import BreadCrumb from "@/components/breadcrumb";
 import { useAddToCart } from "@/lib/useAddToCart";
+import { useAdmin } from "@/lib/adminContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FileText, ArrowUpRight } from "lucide-react";
 
@@ -19,6 +20,7 @@ export default function ProductPage({ params }) {
   const [activeVariantId, setActiveVariantId] = useState(null);
 
   const addProductToCart = useAddToCart();
+  const { isOutOfStock } = useAdmin();
 
   useEffect(() => {
     let isMounted = true;
@@ -72,7 +74,7 @@ export default function ProductPage({ params }) {
     : product?.thumbnails;
 
   const handleAddToCart = (quantity = 1, sourceEl = null) => {
-    if (!product) return;
+    if (!product || isOutOfStock(product.collectionId)) return;
     addProductToCart({
       product: {
         id: product.collectionId,
@@ -173,7 +175,13 @@ export default function ProductPage({ params }) {
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {suggestions.map((s, index) => (
-              <ProductSugg key={index} cover={s.cover} title={s.title} price={s.price} />
+              <ProductSugg
+                key={s.collectionId || index}
+                collectionId={s.collectionId}
+                cover={s.cover}
+                title={s.title}
+                price={s.price}
+              />
             ))}
           </div>
         </section>

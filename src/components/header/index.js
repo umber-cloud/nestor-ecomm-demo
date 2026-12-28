@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import {
     Sheet,
@@ -10,9 +10,27 @@ import {
     SheetTitle,
     SheetDescription,
 } from "@/components/ui/sheet";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuLabel,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import Searchbar from "../search";
-import { ShoppingCart, User, Menu } from "lucide-react";
+import {
+    ShoppingCart,
+    User,
+    Menu,
+    ChevronDown,
+    Shield,
+    ShieldCheck,
+    Store,
+    LayoutDashboard,
+} from "lucide-react";
 import { useCart } from "@/lib/cartContext";
+import { useAdmin } from "@/lib/adminContext";
 import { CartSheet } from "@/components/CartSheet";
 import { useCartFlyAnimation } from "@/components/cartFlyAnimation";
 import AnnouncementBar from "@/components/announcementBar";
@@ -26,10 +44,12 @@ const components = [
 
 export default function Header() {
     const pathname = usePathname();
+    const router = useRouter();
     const [isMounted, setIsMounted] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
     const headerRef = useRef(null);
+    const { isAdminView, switchToAdminView, switchToCustomerView } = useAdmin();
 
     // Dynamically calculate and sync exact header height to CSS variable --header-height
     const updateHeaderHeight = useCallback(() => {
@@ -162,6 +182,69 @@ export default function Header() {
                         >
                             <User className="w-5 h-5" />
                         </Link>
+
+                        {/* Top-Right View Mode Switcher Dropdown (Customer <-> Admin) */}
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <button
+                                    type="button"
+                                    aria-label="Switch storefront view"
+                                    className={cn(
+                                        "ml-1 inline-flex items-center gap-1 px-2.5 py-1.5 border transition-colors font-mono text-[11px] font-bold uppercase tracking-wider cursor-pointer outline-none",
+                                        isMounted && isAdminView
+                                            ? "border-primary bg-primary/10 text-primary hover:bg-primary/15"
+                                            : "border-border bg-muted/60 text-foreground/80 hover:border-primary/70 hover:text-primary"
+                                    )}
+                                >
+                                    {isMounted && isAdminView ? (
+                                        <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                                    ) : (
+                                        <Shield className="w-4 h-4 shrink-0" />
+                                    )}
+                                    {isMounted && isAdminView && (
+                                        <span className="hidden sm:inline">Admin</span>
+                                    )}
+                                    <ChevronDown className="w-3.5 h-3.5 opacity-70 shrink-0" />
+                                </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-56 rounded-none border-border bg-card font-mono shadow-lg"
+                            >
+                                <DropdownMenuLabel className="text-[10px] uppercase tracking-widest text-muted-foreground font-semibold">
+                                    Mode: {isMounted && isAdminView ? "Admin View" : "Customer View"}
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {isMounted && isAdminView ? (
+                                    <>
+                                        {!pathname?.startsWith("/admin") && (
+                                            <DropdownMenuItem
+                                                onClick={() => router.push("/admin")}
+                                                className="cursor-pointer rounded-none text-xs font-medium py-2"
+                                            >
+                                                <LayoutDashboard className="w-4 h-4 text-primary" />
+                                                <span>Admin Panel</span>
+                                            </DropdownMenuItem>
+                                        )}
+                                        <DropdownMenuItem
+                                            onClick={switchToCustomerView}
+                                            className="cursor-pointer rounded-none text-xs font-semibold py-2"
+                                        >
+                                            <Store className="w-4 h-4 text-secondary" />
+                                            <span>Switch to customer view</span>
+                                        </DropdownMenuItem>
+                                    </>
+                                ) : (
+                                    <DropdownMenuItem
+                                        onClick={switchToAdminView}
+                                        className="cursor-pointer rounded-none text-xs font-semibold py-2"
+                                    >
+                                        <ShieldCheck className="w-4 h-4 text-primary" />
+                                        <span>Switch to admin view</span>
+                                    </DropdownMenuItem>
+                                )}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                     </div>
                 </nav>
             </header>

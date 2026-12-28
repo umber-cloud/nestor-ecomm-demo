@@ -1,21 +1,27 @@
 "use client";
-import React, { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
-import { Plus, ImageOff } from "lucide-react";
+import { Plus, ImageOff, PackageX } from "lucide-react";
 import { useAddToCart } from "@/lib/useAddToCart";
+import { useAdmin } from "@/lib/adminContext";
+import { cn } from "@/lib/utils";
 
 // collectionId is passed down from product objects (originally defined in productMetadata.js or categoryCatalog.js)
 const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) => {
   const [isMounted, setIsMounted] = useState(false);
   const imageWrapperRef = useRef(null);
   const addProductToCart = useAddToCart();
+  const { isOutOfStock } = useAdmin();
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
+  const outOfStock = isMounted && isOutOfStock(collectionId);
+
   const handleAddToCart = (e) => {
     e.stopPropagation();
+    if (outOfStock) return;
     const numericPrice = parseFloat(price.replace(/[$,]/g, ""));
     addProductToCart({
       product: {
@@ -35,7 +41,12 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
   }
 
   return (
-    <div className="group relative bg-card border border-border hover:border-primary p-2 sm:p-3 transition-colors">
+    <div
+      className={cn(
+        "group relative bg-card border p-2 sm:p-3 transition-colors",
+        outOfStock ? "border-destructive/40" : "border-border hover:border-primary"
+      )}
+    >
       <div
         ref={imageWrapperRef}
         onClick={onClick}
@@ -44,7 +55,10 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
         {cover?.type === "video" ? (
           <video
             src={cover.url}
-            className="w-full h-full object-cover"
+            className={cn(
+              "w-full h-full object-cover",
+              outOfStock && "opacity-75 grayscale-[25%]"
+            )}
             autoPlay
             loop
             muted
@@ -57,7 +71,10 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
             src={cover.url}
             alt={title}
             priority={priority}
-            className="w-full h-full object-cover"
+            className={cn(
+              "w-full h-full object-cover",
+              outOfStock && "opacity-75 grayscale-[25%]"
+            )}
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground bg-muted">
@@ -66,18 +83,44 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
           </div>
         )}
 
-        <button
-          onClick={handleAddToCart}
-          aria-label={`Add ${title} to cart`}
-          className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 h-9 w-9 sm:h-10 sm:w-10 bg-primary text-primary-foreground flex items-center justify-center hover:bg-accent transition-colors md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 duration-300"
-        >
-          <Plus className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
-        </button>
+        {/* Out of Stock Badge — keeps Umber media visible underneath */}
+        {outOfStock && (
+          <span className="absolute top-2 left-2 z-10 px-2 py-1 bg-neutral-950/90 text-red-400 border border-red-500/50 font-mono text-[10px] font-bold uppercase tracking-widest backdrop-blur-sm">
+            Out of Stock
+          </span>
+        )}
+
+        {outOfStock ? (
+          <span
+            aria-label={`${title} is out of stock`}
+            className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 h-9 w-9 sm:h-10 sm:w-10 bg-neutral-900/85 text-red-400 border border-red-500/40 flex items-center justify-center cursor-not-allowed"
+            title="Out of Stock"
+          >
+            <PackageX className="h-4 w-4" />
+          </span>
+        ) : (
+          <button
+            onClick={handleAddToCart}
+            aria-label={`Add ${title} to cart`}
+            className="absolute bottom-2 right-2 sm:bottom-3 sm:right-3 h-9 w-9 sm:h-10 sm:w-10 bg-primary text-primary-foreground flex items-center justify-center hover:bg-accent transition-colors md:opacity-0 md:translate-y-2 md:group-hover:opacity-100 md:group-hover:translate-y-0 duration-300"
+          >
+            <Plus className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+          </button>
+        )}
       </div>
 
       <div onClick={onClick} className="cursor-pointer px-1 sm:px-1.5 pt-2.5 sm:pt-3 pb-1">
-        <h3 className="font-serif text-sm md:text-base font-bold uppercase tracking-tight text-foreground truncate">{title}</h3>
-        <p className="font-mono text-sm text-primary font-bold mt-0.5">{price}</p>
+        <h3 className="font-serif text-sm md:text-base font-bold uppercase tracking-tight text-foreground truncate">
+          {title}
+        </h3>
+        <div className="flex items-center justify-between gap-2 mt-0.5">
+          <p className="font-mono text-sm text-primary font-bold">{price}</p>
+          {outOfStock && (
+            <span className="font-mono text-[10px] uppercase tracking-wider text-destructive font-bold">
+              Unavailable
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

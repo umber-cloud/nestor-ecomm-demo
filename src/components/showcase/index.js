@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Heart, Share2, Volume2, VolumeX, ShoppingBag, Plus, BadgeCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAddToCart } from "@/lib/useAddToCart";
+import { useAdmin } from "@/lib/adminContext";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
 // ---------------------------------------------------------------------------
@@ -186,6 +187,9 @@ function MediaCarousel({ items, title }) {
 }
 
 function TaggedCard({ product }) {
+  const { isOutOfStock } = useAdmin();
+  const outOfStock = isOutOfStock(product.collectionId);
+
   return (
     <Link
       href={productHref(product)}
@@ -193,15 +197,17 @@ function TaggedCard({ product }) {
     >
       <span className="relative h-14 w-14 shrink-0 bg-muted overflow-hidden">
         {product.cover?.type === "image" && product.cover?.url && (
-          <Image src={product.cover.url} alt="" fill sizes="56px" className="object-cover" unoptimized />
+          <Image src={product.cover.url} alt="" fill sizes="56px" className={cn("object-cover", outOfStock && "opacity-75 grayscale-[25%]")} unoptimized />
         )}
         {product.cover?.type === "video" && (
-          <video src={product.cover.url} className="absolute inset-0 w-full h-full object-cover" muted playsInline preload="metadata" />
+          <video src={product.cover.url} className={cn("absolute inset-0 w-full h-full object-cover", outOfStock && "opacity-75 grayscale-[25%]")} muted playsInline preload="metadata" />
         )}
       </span>
       <span className="min-w-0">
         <span className="block font-serif text-xs font-bold uppercase tracking-tight truncate">{product.title}</span>
-        <span className="block font-mono text-xs text-primary font-bold mt-0.5">{product.price}</span>
+        <span className="block font-mono text-xs text-primary font-bold mt-0.5">
+          {outOfStock ? <span className="text-destructive">OUT OF STOCK</span> : product.price}
+        </span>
       </span>
     </Link>
   );
@@ -209,43 +215,58 @@ function TaggedCard({ product }) {
 
 function ShopSheet({ open, onOpenChange, products }) {
   const addProductToCart = useAddToCart();
+  const { isOutOfStock } = useAdmin();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto rounded-none max-w-md mx-auto">
         <SheetTitle className="font-mono text-xs tracking-[0.3em] uppercase">Shop this post</SheetTitle>
         <SheetDescription className="sr-only">Products featured in this post.</SheetDescription>
         <ul className="mt-4 divide-y divide-border">
-          {products.map((p) => (
-            <li key={p.collectionId} className="flex items-center gap-3 py-3">
-              <Link href={productHref(p)} className="relative h-16 w-16 shrink-0 bg-muted overflow-hidden">
-                {p.cover?.type === "image" && p.cover?.url && (
-                  <Image src={p.cover.url} alt="" fill sizes="64px" className="object-cover" unoptimized />
-                )}
-              </Link>
-              <Link href={productHref(p)} className="min-w-0 flex-1">
-                <span className="block font-serif text-sm font-bold uppercase tracking-tight truncate">{p.title}</span>
-                <span className="block font-mono text-sm text-primary font-bold">{p.price}</span>
-              </Link>
-              <button
-                onClick={(e) =>
-                  addProductToCart({
-                    product: {
-                      id: p.collectionId,
-                      title: p.title,
-                      price: priceNumber(p),
-                      image: p.cover?.url || null,
-                      type: p.cover?.type || "image",
-                    },
-                    sourceEl: e.currentTarget,
-                  })
-                }
-                aria-label={`Add ${p.title} to bag`}
-                className="h-9 px-3 flex items-center gap-1.5 bg-primary text-primary-foreground font-mono text-[11px] tracking-widest hover:bg-accent transition-colors"
-              >
-                <ShoppingBag className="h-3.5 w-3.5" /> ADD
-              </button>
-            </li>
-          ))}
+          {products.map((p) => {
+            const outOfStock = isOutOfStock(p.collectionId);
+            return (
+              <li key={p.collectionId} className="flex items-center gap-3 py-3">
+                <Link href={productHref(p)} className="relative h-16 w-16 shrink-0 bg-muted overflow-hidden">
+                  {p.cover?.type === "image" && p.cover?.url && (
+                    <Image src={p.cover.url} alt="" fill sizes="64px" className={cn("object-cover", outOfStock && "opacity-75 grayscale-[25%]")} unoptimized />
+                  )}
+                </Link>
+                <Link href={productHref(p)} className="min-w-0 flex-1">
+                  <span className="block font-serif text-sm font-bold uppercase tracking-tight truncate">{p.title}</span>
+                  <span className="block font-mono text-sm text-primary font-bold">{p.price}</span>
+                </Link>
+                <button
+                  disabled={outOfStock}
+                  onClick={(e) =>
+                    !outOfStock &&
+                    addProductToCart({
+                      product: {
+                        id: p.collectionId,
+                        title: p.title,
+                        price: priceNumber(p),
+                        image: p.cover?.url || null,
+                        type: p.cover?.type || "image",
+                      },
+                      sourceEl: e.currentTarget,
+                    })
+                  }
+                  aria-label={outOfStock ? `${p.title} is out of stock` : `Add ${p.title} to bag`}
+                  className={cn(
+                    "h-9 px-3 flex items-center gap-1.5 font-mono text-[11px] tracking-widest transition-colors",
+                    outOfStock
+                      ? "bg-muted text-destructive border border-destructive/40 cursor-not-allowed"
+                      : "bg-primary text-primary-foreground hover:bg-accent"
+                  )}
+                >
+                  {outOfStock ? "OUT OF STOCK" : (
+                    <>
+                      <ShoppingBag className="h-3.5 w-3.5" /> ADD
+                    </>
+                  )}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </SheetContent>
     </Sheet>
