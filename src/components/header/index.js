@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { useCart } from "@/lib/cartContext";
 import { useAdmin } from "@/lib/adminContext";
+import { getVirtualAssetUrl } from "@/lib/adnService";
 import { CartSheet } from "@/components/CartSheet";
 import { useCartFlyAnimation } from "@/components/cartFlyAnimation";
 import AnnouncementBar from "@/components/announcementBar";
@@ -48,8 +49,10 @@ export default function Header() {
     const [isMounted, setIsMounted] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
+    const [logoError, setLogoError] = useState(false);
     const headerRef = useRef(null);
     const { isAdminView, switchToAdminView, switchToCustomerView } = useAdmin();
+    const logoUrl = getVirtualAssetUrl("ecom-logo");
 
     // Dynamically calculate and sync exact header height to CSS variable --header-height
     const updateHeaderHeight = useCallback(() => {
@@ -86,7 +89,7 @@ export default function Header() {
 
             <header
                 ref={headerRef}
-                className="fixed top-0 left-0 w-full z-50 border-b border-border bg-background/90 backdrop-blur-md shadow-xs transition-[height] duration-200"
+                className="fixed top-0 left-0 w-full z-50 border-b border-border bg-white shadow-sm transition-[height] duration-200"
             >
                 {/* Announcement promo band: only renders on homepage */}
                 {pathname === "/" && (
@@ -126,19 +129,29 @@ export default function Header() {
                         </Sheet>
                     </div>
 
-                    <Link href="/" className="flex items-center gap-3 shrink-0 group">
-                        <span className="relative flex h-8 w-8 items-center justify-center border-2 border-primary font-serif text-sm font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-                            IG
+                    <Link href="/" className="flex items-center gap-2.5 sm:gap-3 shrink-0 group">
+                        {!logoError && logoUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                                src={logoUrl}
+                                alt="InfinityGadgets logo"
+                                onError={() => setLogoError(true)}
+                                className="h-9 sm:h-10 w-auto max-w-[160px] object-contain block"
+                            />
+                        ) : (
+                            <>
+                                <span className="relative flex h-8 w-8 items-center justify-center border-2 border-primary font-serif text-sm font-bold text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                                    IG
+                                </span>
+                                <span className="hidden sm:flex flex-col leading-none">
+                                    <span className="font-serif text-sm font-bold tracking-[0.2em] text-foreground">INFINITY</span>
+                                    <span className="font-mono text-[10px] tracking-[0.35em] text-secondary font-semibold">GADGETS_</span>
+                                </span>
+                            </>
+                        )}
+                        <span className="font-serif text-[10px] sm:text-[11px] font-medium text-muted-foreground border border-border px-2 py-0.5 rounded-none bg-muted/70 tracking-wide whitespace-nowrap">
+                            Powered by <span className="text-red-500 font-bold">Umber</span>
                         </span>
-                        <div className="flex items-center gap-2">
-                            <span className="hidden sm:flex flex-col leading-none">
-                                <span className="font-serif text-sm font-bold tracking-[0.2em] text-foreground">INFINITY</span>
-                                <span className="font-mono text-[10px] tracking-[0.35em] text-secondary font-semibold">GADGETS_</span>
-                            </span>
-                            <span className="font-serif text-[10px] sm:text-[11px] font-medium text-muted-foreground border border-border px-2 py-0.5 rounded-none bg-muted/70 tracking-wide whitespace-nowrap">
-                                Powered by <span className="text-red-500 font-bold">Umber</span>
-                            </span>
-                        </div>
                     </Link>
 
                     <div className="hidden lg:flex items-center gap-1 font-mono text-xs tracking-widest">
