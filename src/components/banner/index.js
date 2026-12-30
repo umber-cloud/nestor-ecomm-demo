@@ -59,8 +59,9 @@ export default function Banner() {
     setIsPlaying(true);
   };
 
-  // Synchronize active video playback when slide index changes
+  // Synchronize active video playback when slide index or loaded slides change
   useEffect(() => {
+    if (!slides || slides.length === 0) return;
     videoRefs.current.forEach((vid, idx) => {
       if (!vid) return;
       if (idx === currentSlide) {
@@ -79,7 +80,7 @@ export default function Banner() {
       }
     });
     setProgress(0);
-  }, [currentSlide]);
+  }, [currentSlide, slides]);
 
   // Handle Play / Pause user toggle
   const togglePlayPause = () => {

@@ -306,17 +306,29 @@ export function mapAssetToBannerSlide(asset, index, collectionId = BANNER_COLLEC
 export async function fetchBannerVideoSlides() {
   try {
     const data = await fetchCollectionAssets(BANNER_COLLECTION_ID);
+    const anchorAsset = data?.anchorAsset || null;
 
-    // Aggregate all potential video assets
+    const isSameAsset = (a, b) => {
+      if (!a || !b) return false;
+      if (a.assetItemId && b.assetItemId) {
+        return a.assetItemId === b.assetItemId;
+      }
+      if (a.downloadUrl && b.downloadUrl) {
+        return a.downloadUrl === b.downloadUrl;
+      }
+      return false;
+    };
+
+    // Aggregate all potential video assets (anchorAsset first)
     const rawItems = [];
-    if (data?.anchorAsset) {
-      rawItems.push(data.anchorAsset);
+    if (anchorAsset) {
+      rawItems.push(anchorAsset);
     }
     if (Array.isArray(data?.assetItemUrls)) {
       rawItems.push(...data.assetItemUrls);
     }
 
-    // Deduplicate by assetItemId
+    // Deduplicate by assetItemId or downloadUrl
     const seen = new Set();
     const uniqueItems = [];
     for (const item of rawItems) {
@@ -346,13 +358,19 @@ export async function fetchBannerVideoSlides() {
       return BANNER_VIDEO_SLIDES;
     }
 
-    // Map each asset to a slide
-    const slides = finalAssets.map((asset, index) =>
-      mapAssetToBannerSlide(asset, index, BANNER_COLLECTION_ID)
-    );
+    // Map each asset to a slide and preserve anchor status from the API
+    const slides = finalAssets.map((asset, index) => ({
+      ...mapAssetToBannerSlide(asset, index, BANNER_COLLECTION_ID),
+      isAnchor: isSameAsset(asset, anchorAsset),
+    }));
 
-    // Sort slides so flagships appear first (IRay -> IClean -> Air Purifier -> New Products)
-    slides.sort((a, b) => (a.orderPriority || 99) - (b.orderPriority || 99));
+    // Always place the API anchorAsset in the first position; sort remaining slides by orderPriority
+    slides.sort((a, b) => {
+      if (a.isAnchor !== b.isAnchor) {
+        return a.isAnchor ? -1 : 1;
+      }
+      return (a.orderPriority || 99) - (b.orderPriority || 99);
+    });
 
     return slides;
   } catch (err) {
