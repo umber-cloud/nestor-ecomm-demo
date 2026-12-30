@@ -277,6 +277,7 @@ function CategoryPageContent() {
               cover={product.cover}
               title={product.title}
               price={product.price}
+              variants={product.variants}
               priority={index < 4}
               onClick={() => {
                 router.push(

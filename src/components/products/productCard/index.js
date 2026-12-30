@@ -7,17 +7,17 @@ import { useAdmin } from "@/lib/adminContext";
 import { cn } from "@/lib/utils";
 
 // collectionId is passed down from product objects (originally defined in productMetadata.js or categoryCatalog.js)
-const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) => {
+const ProductCard = ({ collectionId, title, price, cover, variants, onClick, priority }) => {
   const [isMounted, setIsMounted] = useState(false);
   const imageWrapperRef = useRef(null);
   const addProductToCart = useAddToCart();
-  const { isOutOfStock } = useAdmin();
+  const { isOutOfStock, isVariantOutOfStock } = useAdmin();
 
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  const outOfStock = isMounted && isOutOfStock(collectionId);
+  const outOfStock = isMounted && isOutOfStock(collectionId, variants);
 
   const handleAddToCart = (e) => {
     e.stopPropagation();
@@ -55,10 +55,7 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
         {cover?.type === "video" ? (
           <video
             src={cover.url}
-            className={cn(
-              "w-full h-full object-cover",
-              outOfStock && "opacity-75 grayscale-[25%]"
-            )}
+            className="w-full h-full object-cover"
             autoPlay
             loop
             muted
@@ -71,10 +68,7 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
             src={cover.url}
             alt={title}
             priority={priority}
-            className={cn(
-              "w-full h-full object-cover",
-              outOfStock && "opacity-75 grayscale-[25%]"
-            )}
+            className="w-full h-full object-cover"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-muted-foreground bg-muted">
@@ -115,10 +109,40 @@ const ProductCard = ({ collectionId, title, price, cover, onClick, priority }) =
         </h3>
         <div className="flex items-center justify-between gap-2 mt-0.5">
           <p className="font-mono text-sm text-primary font-bold">{price}</p>
-          {outOfStock && (
+          {outOfStock ? (
             <span className="font-mono text-[10px] uppercase tracking-wider text-destructive font-bold">
               Unavailable
             </span>
+          ) : (
+            Array.isArray(variants) &&
+            variants.length > 0 && (
+              <div className="flex items-center gap-1" aria-label="Available colors">
+                {variants.map((variant) => {
+                  const variantOut = isVariantOutOfStock(
+                    collectionId,
+                    variant.id,
+                    variant.available
+                  );
+                  return (
+                    <span
+                      key={variant.id}
+                      title={`${variant.label} — ${variantOut ? "Out of stock" : "In stock"}`}
+                      className={cn(
+                        "relative h-3 w-3 rounded-full border border-border",
+                        variantOut && "opacity-30"
+                      )}
+                      style={{ backgroundColor: variant.hex }}
+                    >
+                      {variantOut && (
+                        <span className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-full">
+                          <span className="h-[140%] w-[1px] bg-destructive rotate-45" />
+                        </span>
+                      )}
+                    </span>
+                  );
+                })}
+              </div>
+            )
           )}
         </div>
       </div>

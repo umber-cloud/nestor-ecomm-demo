@@ -1,7 +1,7 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import ProductSugg from "@/components/productSuggestions";
 import ProductInfo from "@/components/productInfo";
 import { getProductBySlug, getProductSuggestions } from "@/lib/shopData";
@@ -20,7 +20,7 @@ export default function ProductPage({ params }) {
   const [activeVariantId, setActiveVariantId] = useState(null);
 
   const addProductToCart = useAddToCart();
-  const { isOutOfStock } = useAdmin();
+  const { isOutOfStock, isVariantOutOfStock } = useAdmin();
 
   useEffect(() => {
     let isMounted = true;
@@ -67,14 +67,38 @@ export default function ProductPage({ params }) {
 
   const productUrl = `${baseUrl}/products/${slug}`;
 
-  const activeVariant = product?.variants?.find((v) => v.id === activeVariantId);
+  // Apply admin per-color availability overrides onto product variants
+  const effectiveVariants = useMemo(() => {
+    if (!Array.isArray(product?.variants)) return [];
+    return product.variants.map((variant) => ({
+      ...variant,
+      available: !isVariantOutOfStock(
+        product.collectionId,
+        variant.id,
+        variant.available
+      ),
+    }));
+  }, [product, isVariantOutOfStock]);
+
+  const activeVariant = effectiveVariants.find((v) => v.id === activeVariantId);
   const sliderCover = activeVariant?.cover || product?.cover;
   const sliderImages = activeVariant?.thumbnails?.length
     ? activeVariant.thumbnails
     : product?.thumbnails;
 
+  const hydratedProduct = useMemo(
+    () => (product ? { ...product, variants: effectiveVariants } : null),
+    [product, effectiveVariants]
+  );
+
   const handleAddToCart = (quantity = 1, sourceEl = null) => {
-    if (!product || isOutOfStock(product.collectionId)) return;
+    if (
+      !product ||
+      isOutOfStock(product.collectionId, effectiveVariants) ||
+      (activeVariant && activeVariant.available === false)
+    ) {
+      return;
+    }
     addProductToCart({
       product: {
         id: product.collectionId,
@@ -145,7 +169,7 @@ export default function ProductPage({ params }) {
             <ProductShare productUrl={productUrl} productImageUrl={product.cover?.url} />
           </div>
           <ProductInfo
-            product={product}
+            product={hydratedProduct}
             onAddToCart={handleAddToCart}
             activeVariantId={activeVariantId}
             onVariantSelect={setActiveVariantId}

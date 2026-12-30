@@ -17,7 +17,7 @@ function ProductSugg({ collectionId, cover, title, price, href: customHref }) {
                 {cover?.type === 'video' && mediaUrl ? (
                     <video
                         src={mediaUrl}
-                        className={`w-full h-full object-cover ${outOfStock ? "opacity-75 grayscale-[25%]" : ""}`}
+                        className="w-full h-full object-cover"
                         autoPlay
                         loop
                         muted
@@ -29,7 +29,7 @@ function ProductSugg({ collectionId, cover, title, price, href: customHref }) {
                         width={600}
                         height={600}
                         unoptimized
-                        className={`w-full h-full object-cover ${outOfStock ? "opacity-75 grayscale-[25%]" : ""}`}
+                        className="w-full h-full object-cover"
                         alt={title}
                     />
                 ) : (

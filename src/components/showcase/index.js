@@ -197,10 +197,10 @@ function TaggedCard({ product }) {
     >
       <span className="relative h-14 w-14 shrink-0 bg-muted overflow-hidden">
         {product.cover?.type === "image" && product.cover?.url && (
-          <Image src={product.cover.url} alt="" fill sizes="56px" className={cn("object-cover", outOfStock && "opacity-75 grayscale-[25%]")} unoptimized />
+          <Image src={product.cover.url} alt="" fill sizes="56px" className="object-cover" unoptimized />
         )}
         {product.cover?.type === "video" && (
-          <video src={product.cover.url} className={cn("absolute inset-0 w-full h-full object-cover", outOfStock && "opacity-75 grayscale-[25%]")} muted playsInline preload="metadata" />
+          <video src={product.cover.url} className="absolute inset-0 w-full h-full object-cover" muted playsInline preload="metadata" />
         )}
       </span>
       <span className="min-w-0">
@@ -228,7 +228,7 @@ function ShopSheet({ open, onOpenChange, products }) {
               <li key={p.collectionId} className="flex items-center gap-3 py-3">
                 <Link href={productHref(p)} className="relative h-16 w-16 shrink-0 bg-muted overflow-hidden">
                   {p.cover?.type === "image" && p.cover?.url && (
-                    <Image src={p.cover.url} alt="" fill sizes="64px" className={cn("object-cover", outOfStock && "opacity-75 grayscale-[25%]")} unoptimized />
+                    <Image src={p.cover.url} alt="" fill sizes="64px" className="object-cover" unoptimized />
                   )}
                 </Link>
                 <Link href={productHref(p)} className="min-w-0 flex-1">

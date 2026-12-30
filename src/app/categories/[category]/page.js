@@ -67,6 +67,7 @@ function CategoriesPage({ params }) {
                             cover={product.cover}
                             title={product.title}
                             price={product.price}
+                            variants={product.variants}
                             priority={index < 4}
                             onClick={() => router.push(`/products/${product.title.replace(/\s+/g, "-")}`)}
                         />

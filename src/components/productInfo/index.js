@@ -21,8 +21,10 @@ function ProductInfo({ product, onAddToCart, activeVariantId, onVariantSelect })
     const [tryOnOpen, setTryOnOpen] = useState(false);
     const addButtonRef = useRef(null);
     const { isOutOfStock } = useAdmin();
-    const outOfStock = isOutOfStock(product?.collectionId);
     const activeVariant = product?.variants?.find((v) => v.id === activeVariantId);
+    const outOfStock =
+        isOutOfStock(product?.collectionId, product?.variants) ||
+        activeVariant?.available === false;
 
     return (
         <div className="flex flex-col">

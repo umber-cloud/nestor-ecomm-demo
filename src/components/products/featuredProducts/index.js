@@ -84,6 +84,7 @@ export default function FeaturedProducts() {
               cover={product.cover}
               title={product.title}
               price={product.price}
+              variants={product.variants}
               priority={true}
             />
           ))}

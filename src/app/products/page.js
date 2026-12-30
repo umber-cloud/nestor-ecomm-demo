@@ -84,6 +84,7 @@ function ProductsPageContent() {
               cover={product.cover}
               title={product.title}
               price={product.price}
+              variants={product.variants}
               priority={index < 4}
             />
           ))}
